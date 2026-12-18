@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gilded Reef — Duel of the Sunken Court</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#04121e;color:#f3e5c0;font-family:Georgia,'Times New Roman',serif;overflow:hidden;height:100vh}
+#stage{position:relative;width:100vw;height:100vh;background:
+ radial-gradient(900px 500px at 50% -10%,#1d6f7a55,transparent 60%),
+ radial-gradient(700px 420px at 85% 110%,#7a3b8f44,transparent 60%),
+ radial-gradient(600px 400px at 8% 100%,#b8860b33,transparent 60%),
+ linear-gradient(160deg,#06283d,#04121e 55%,#0a1a2e)}
+#stage:before{content:"";position:absolute;inset:14px;border:2px solid #c9a22788;border-radius:22px;pointer-events:none;box-shadow:inset 0 0 0 6px #00000033,inset 0 0 90px #000a}
+#bubbles{position:absolute;inset:0;opacity:.5;pointer-events:none}
+#layout{position:relative;display:grid;grid-template-columns:1fr 238px;height:100%;padding:22px 26px;gap:14px}
+#table{display:flex;flex-direction:column;gap:6px;min-width:0}
+.bar{display:flex;align-items:center;gap:12px;height:64px}
+.portrait{width:58px;height:58px;border-radius:50%;border:3px solid #e8c766;background:radial-gradient(circle at 35% 30%,#ffe9a8,#b8860b 55%,#5c3d05);display:grid;place-items:center;font-size:30px;box-shadow:0 0 18px #e8c76666;flex:none}
+.portrait.foe{background:radial-gradient(circle at 35% 30%,#ffb3c8,#8f2d5c 55%,#3d0a24);border-color:#f2a0bb}
+.who{line-height:1.15}.who b{font-size:19px;letter-spacing:.04em;color:#ffe9a8}.who span{display:block;font-size:12px;color:#bcd6de;font-style:italic}
+.life{margin-left:2px;background:#0008;border:1px solid #e8c766;border-radius:20px;padding:5px 13px;font-size:19px;font-weight:bold;color:#fff}
+.life i{color:#ff5d73;font-style:normal}
+.pips{display:flex;gap:4px;align-items:center}.pip{width:17px;height:17px;border-radius:50%;border:2px solid #7fd4e8;background:#123}.pip.on{background:radial-gradient(circle at 35% 30%,#d8fbff,#22b8d8 60%,#0a5d78);box-shadow:0 0 9px #22b8d8}
+.meta{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px}
+.chip{background:#0009;border:1px solid #c9a22799;border-radius:14px;padding:6px 12px;color:#ffe9a8;white-space:nowrap}
+button{font-family:inherit;cursor:pointer;background:linear-gradient(#8a6420,#5c3d05);color:#ffe9a8;border:2px solid #e8c766;border-radius:12px;padding:8px 16px;font-size:15px;font-weight:bold;box-shadow:0 3px 0 #2c1c02}
+button:hover{filter:brightness(1.25)}button:disabled{opacity:.45;cursor:default}
+#foeHand{display:flex;justify-content:center;flex:1}
+.back{width:44px;height:62px;margin:0 -7px;border-radius:7px;border:2px solid #e8c766;background:repeating-linear-gradient(45deg,#123c5c 0 6px,#0a2740 6px 12px);display:grid;place-items:center;color:#e8c766;font-size:20px;box-shadow:0 4px 8px #000a;transform:rotate(-3deg)}
+.back:nth-child(even){transform:rotate(3deg) translateY(3px)}
+.board{height:148px;display:flex;justify-content:center;align-items:center;gap:14px;border:1px dashed #c9a22744;border-radius:18px;background:radial-gradient(600px 120px at 50% 50%,#ffffff10,transparent)}
+.slot{color:#ffffff33;font-style:italic;font-size:14px}
+#divider{display:flex;align-items:center;gap:14px;height:36px}
+#divider:before,#divider:after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,#c9a227,transparent)}
+#banner{font-size:19px;letter-spacing:.14em;color:#ffe9a8;text-shadow:0 0 14px #c9a22788;white-space:nowrap}
+#hand{height:196px;display:flex;justify-content:center;align-items:flex-end;gap:12px}
+.card{position:relative;width:132px;height:186px;border-radius:13px;padding:7px;flex:none;color:#1c1405;
+ background:linear-gradient(165deg,#fdf3d0,#e9d193 60%,#c9a95e);border:3px solid #8a6420;box-shadow:0 8px 18px #000c;transition:transform .18s,box-shadow .18s;user-select:none}
+.card.small{width:112px;height:144px;padding:5px 6px 16px}
+.card .art{height:64px;border-radius:8px;overflow:hidden;border:2px solid #0006}
+.card.small .art{height:36px}
+.card h3{font-size:14.5px;line-height:1.05;margin:5px 1px 2px;min-height:30px}
+.card.small h3{font-size:12px;min-height:24px;margin:4px 0 1px}
+.card .suit{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#6b4d10;font-weight:bold;white-space:nowrap}
+.card.small .suit{font-size:8.5px;letter-spacing:.02em}
+.card .txt{font-size:11px;line-height:1.25;margin-top:3px;color:#3a2a08}
+.card.small .txt{font-size:9.5px;line-height:1.18;margin-top:2px}
+.card.small .stats span{width:27px;height:27px;font-size:14px}
+.cost{position:absolute;top:-9px;left:-9px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8fbff,#1493b8 65%,#064a63);border:2px solid #dff7ff;color:#fff;font-weight:bold;font-size:18px;display:grid;place-items:center;box-shadow:0 3px 7px #000a;z-index:2}
+.stats{position:absolute;bottom:-9px;left:6px;right:6px;display:flex;justify-content:space-between}
+.stats span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:bold;font-size:17px;color:#fff;border:2px solid #fff8;box-shadow:0 3px 7px #000a}
+.atk{background:radial-gradient(circle at 35% 30%,#ffd28a,#d97706 65%,#7c3a02)}
+.hp{background:radial-gradient(circle at 35% 30%,#ffb3b3,#c81e3a 65%,#65081a)}
+.gem{position:absolute;top:6px;right:8px;font-size:15px;text-shadow:0 1px 2px #000}
+#hand .card.playable{box-shadow:0 0 0 3px #7ff0d4,0 10px 22px #000c,0 0 22px #2ee6b866;cursor:pointer}
+#hand .card:hover{transform:translateY(-16px) scale(1.05);z-index:5}
+#hand .card.dim{filter:grayscale(.55) brightness(.75)}
+.board .card.ready{box-shadow:0 0 0 3px #ffe066,0 8px 18px #000c,0 0 20px #ffe06677;cursor:pointer}
+.board .card.selected{transform:translateY(-10px) scale(1.06);box-shadow:0 0 0 4px #ff5d73,0 12px 24px #000d}
+.board .card.targetable{box-shadow:0 0 0 3px #ff5d73,0 0 22px #ff5d7388;cursor:crosshair}
+.board .card.tired{filter:saturate(.55) brightness(.82)}
+@keyframes playin{from{transform:translateY(46px) scale(.7) rotate(-4deg);opacity:0}}
+.playin{animation:playin .45s ease}
+@keyframes shake{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}}
+.shake{animation:shake .4s}
+.dmg{position:absolute;top:34%;left:50%;transform:translateX(-50%);font-size:34px;font-weight:bold;color:#ffdf5d;text-shadow:0 2px 0 #7c1d02,0 0 16px #ff5d00;z-index:9;pointer-events:none;animation:rise 1s forwards}
+@keyframes rise{to{transform:translate(-50%,-52px);opacity:0}}
+#side{display:flex;flex-direction:column;gap:10px;min-height:0}
+#log{flex:1;background:#000a;border:1px solid #c9a22777;border-radius:16px;padding:12px 13px;overflow:hidden}
+#log h2{font-size:14px;letter-spacing:.18em;color:#e8c766;margin-bottom:8px}
+#log div{font-size:13px;line-height:1.45;color:#d9e8ec;border-bottom:1px solid #ffffff14;padding:4px 0}
+#log div b{color:#ffe9a8}
+#hint{font-size:12.5px;line-height:1.5;color:#bcd6de;background:#0008;border:1px solid #ffffff22;border-radius:14px;padding:10px 12px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(800px 500px at 50% 38%,#0e4a5e88,#020b14d9 75%);z-index:20;text-align:center}
+.panel{max-width:760px;padding:34px 48px;border:2px solid #c9a227;border-radius:26px;background:linear-gradient(170deg,#0a2c42ee,#04121ef2);box-shadow:0 24px 70px #000}
+.panel h1{font-size:58px;letter-spacing:.05em;color:#ffe9a8;text-shadow:0 3px 0 #7c5a08,0 0 34px #c9a22777}
+.panel h2{font-size:21px;font-weight:normal;font-style:italic;color:#9fd8e8;margin:6px 0 16px}
+.panel p{font-size:16px;line-height:1.55;color:#e8f2f4;margin:8px 0}
+.panel .big{font-size:21px;padding:13px 38px;margin-top:16px;border-radius:16px}
+.suits{display:flex;justify-content:center;gap:10px;margin:14px 0 4px}
+.suits span{border:1px solid #c9a22788;border-radius:20px;padding:5px 14px;font-size:14px;background:#0007}
+.hidden{display:none!important}
+#toast{position:absolute;top:47%;left:44%;transform:translate(-50%,-50%);font-size:40px;font-weight:bold;letter-spacing:.1em;color:#ffe9a8;text-shadow:0 3px 0 #000,0 0 30px #c9a227;z-index:15;pointer-events:none;opacity:0;transition:opacity .25s}
+</style></head><body>
+<div id="stage"><svg id="bubbles" width="100%" height="100%"></svg>
+<div id="layout"><div id="table">
+ <div class="bar"><div class="portrait foe">🦑</div><div class="who"><b>Queen Morvessa</b><span>Regent of the Sunken Court</span></div>
+  <div class="life" id="foeLife"></div><div id="foeHand"></div>
+  <div class="meta"><span class="chip" id="score"></span><button id="mute">🔊 Sound</button></div></div>
+ <div class="board" id="foeBoard"></div>
+ <div id="divider"><div id="banner"></div></div>
+ <div class="board" id="myBoard"></div>
+ <div id="hand"></div>
+ <div class="bar" style="height:58px"><div class="portrait">🐚</div><div class="who"><b>You, Tidecaller</b><span>Challenger of the Gilded Reef</span></div>
+  <div class="life" id="myLife"></div><div class="pips" id="pips"></div><span class="chip" id="energyTxt"></span>
+  <div class="meta"><span class="chip" id="deckTxt"></span><button id="endTurn">End Turn ⏎ E</button><button id="restart">↻ Restart</button></div></div>
+</div>
+<aside id="side"><div id="log"><h2>⚜ COURT CHRONICLE</h2><div id="logLines"></div></div>
+<div id="hint"><b style="color:#ffe9a8">How to duel</b><br>Click a glowing card to play it. Click your ready creature, then an enemy creature or Queen Morvessa herself.<br>Keys: <b>1–5</b> play · <b>←→ + Enter</b> choose · <b>E</b> end turn · <b>R</b> restart</div></aside>
+</div><div id="toast"></div><div id="overlay"></div></div>
+<script type="module" src="./src/main.js"></script>
+</body></html>
