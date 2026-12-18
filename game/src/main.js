@@ -14,20 +14,25 @@ let S;
 function newGame() {
   uid = 0;
   S = { turn: 1, phase: 'title', score: 0, selected: null, cursor: 0, targetCursor: 0, busy: false,
+    favour: { suit: null, count: 0 }, combo: '',
     me:  { life: 30, energy: 1, maxEnergy: 1, deck: buildDeck(), hand: [], board: [] },
     foe: { life: 30, energy: 1, maxEnergy: 1, deck: buildDeck(), hand: [], board: [] },
     log: [] };
   for (let i = 0; i < 5; i++) { S.me.hand.push(S.me.deck.pop()); S.foe.hand.push(S.foe.deck.pop()); }
   log('The court falls silent. <b>Your move, Tidecaller.</b>');
+  log('⚜ <b>Court Favour:</b> chain same-suit cards, at 3/3 your next creature gains +2/+2 and you draw.');
 }
 function log(html) { S.log.unshift(html); S.log = S.log.slice(0, 10); }
 function toast(txt) { const t = $('toast'); t.textContent = txt; t.style.opacity = 1; setTimeout(() => t.style.opacity = 0, 1100); }
 
 // ---------- rendering ----------
 function cardHTML(c, cls = '') {
-  return `<div class="card ${cls}" data-id="${c.id}" title="${c.name} — ${c.txt}">
+  const chain = cls.includes('handcard') && S.favour.count > 0 && S.favour.count < 3 && c.suit === S.favour.suit;
+  const blessedNext = cls.includes('handcard') && S.favour.count >= 3;
+  return `<div class="card ${cls}${chain || blessedNext ? ' chain' : ''}" data-id="${c.id}" title="${c.name} — ${c.txt}">
     <div class="cost">${c.cost}</div><span class="gem" style="color:${GEMCOLOR[c.rarity]}">${GEM[c.rarity]}</span>
-    <div class="art">${artSVG(c, c.id)}</div><h3>${c.name}</h3>
+    ${chain ? `<span class="chainBadge">⚜ chain ${SUITS[c.suit].icon}</span>` : ''}${blessedNext ? '<span class="chainBadge">⚜ +2/+2 next!</span>' : ''}${c.blessed ? '<span class="blessedBadge">⚜ FAVOURED +2/+2</span>' : ''}
+    <div class="art" style="background:linear-gradient(${SUITS[c.suit].a},${SUITS[c.suit].b})">${artSVG(c, c.id)}</div><h3>${c.name}</h3>
     <div class="suit">${SUITS[c.suit].icon} ${c.suit} · ${c.rarity}</div><div class="txt">${c.txt}</div>
     <div class="stats"><span class="atk">⚔${c.atk}</span><span class="hp">♥${c.hpNow}</span></div></div>`;
 }
@@ -49,10 +54,11 @@ function render() {
     : '<div class="slot">— your reef guard stands here —</div>';
   $('hand').innerHTML = S.me.hand.map((c, i) => {
     const ok = S.phase === 'play' && c.cost <= S.me.energy && S.me.board.length < 5;
-    return cardHTML(c, (ok ? 'playable' : 'dim')).replace('class="card', `style="${i === S.cursor && S.phase === 'play' ? 'outline:3px solid #fff;outline-offset:2px' : ''}" class="card`);
+    return cardHTML(c, 'handcard ' + (ok ? 'playable' : 'dim')).replace('class="card', `style="${i === S.cursor && S.phase === 'play' ? 'outline:3px solid #fff;outline-offset:2px' : ''}" class="card`);
   }).join('');
   $('banner').textContent = S.phase === 'play' ? `⚜ TURN ${S.turn} · YOUR MOVE ⚜`
     : S.phase === 'foe' ? '⚜ MORVESSA MOVES ⚜' : '⚜ THE GILDED REEF ⚜';
+  renderFavour();
   $('logLines').innerHTML = S.log.map(l => `<div>${l}</div>`).join('');
   $('endTurn').disabled = S.phase !== 'play' || S.busy;
   document.querySelectorAll('#hand .card').forEach((el, i) => el.onclick = () => playCard(i));
@@ -69,6 +75,45 @@ function floater(id, txt) {
   const d = document.createElement('div'); d.className = 'dmg'; d.textContent = txt; el.appendChild(d);
 }
 function overlay(html) { $('overlay').innerHTML = html ? `<div class="overlay"><div class="panel">${html}</div></div>` : ''; }
+
+// ---------- Court Favour: the signature mechanic ----------
+// Playing same-suit cards in sequence builds Favour (0-3). A different suit
+// restarts the chain at 1. At 3/3 the meter is FULL: the next creature you
+// play gains +2/+2, you draw a card, and the chain restarts from that card.
+function renderFavour() {
+  const f = S.favour, icon = f.suit ? SUITS[f.suit].icon : '⚜';
+  const pips = [0, 1, 2].map(i => i < f.count ? icon : '○').join('');
+  const note = f.count >= 3 ? 'FULL! Next creature +2/+2 & draw'
+    : f.count > 0 ? `chain ${icon} ${f.suit} — play ${f.suit} to build`
+    : 'chain same-suit cards to build';
+  const el = $('favour');
+  el.className = f.count >= 3 ? 'full' : '';
+  el.innerHTML = `⚜ COURT FAVOUR <span class="pips2">${pips}</span> ${f.count}/3 · ${note}`;
+  const combo = $('combo');
+  combo.textContent = S.combo; combo.classList.toggle('hidden', !S.combo);
+}
+function courtFavourOnPlay(card) {
+  const f = S.favour;
+  if (f.count >= 3) { // meter full: this creature is favoured by the court
+    card.atk += 2; card.hp += 2; card.hpNow += 2; card.blessed = true;
+    S.favour = { suit: card.suit, count: 1 };
+    S.combo = `⚜ COURT FAVOUR! ${card.name} +2/+2 ⚜`;
+    log(`⚜ <b>Court Favour!</b> <b>${card.name}</b> gains <b>+2/+2</b> and you draw a card.`);
+    draw('You', S.me); sfx('win');
+    setTimeout(() => { if (S.combo.includes(card.name)) { S.combo = ''; renderFavour(); } }, 2400);
+    return true;
+  }
+  if (f.suit === card.suit) f.count++;
+  else S.favour = { suit: card.suit, count: 1 };
+  if (S.favour.count >= 3) {
+    S.combo = '⚜ COURT FAVOUR FULL! Next creature +2/+2 & draw ⚜';
+    log(`⚜ <b>Court Favour full!</b> Your next creature gains <b>+2/+2</b> and you draw.`);
+    sfx('turn');
+  } else if (S.favour.count === 2) {
+    log(`⚜ Court Favour <b>2/3</b> — one more ${card.suit} card fills the meter.`);
+  }
+  return false;
+}
 
 // ---------- rules ----------
 function draw(who, side) {
@@ -97,10 +142,10 @@ function endGame(won) {
   sfx(won ? 'win' : 'loss'); render();
   overlay(won
     ? `<h1>👑 VICTORY</h1><h2>Queen Morvessa bows beneath the gilded tide</h2>
-       <p>The Sunken Court is yours, Tidecaller. Final score <b style="color:#ffe9a8">${S.score}</b> · life remaining ${S.me.life} · turns ${S.turn}.</p>
+       <p>The Sunken Court is yours, Tidecaller. Final score <b style="color:#8a3405">${S.score}</b> · life remaining ${S.me.life} · turns ${S.turn}.</p>
        <button class="big" onclick="location.reload()">↻ Duel Again (R)</button>`
     : `<h1>🌑 DEFEAT</h1><h2>The reef keeps what it catches</h2>
-       <p>Morvessa's court endures… this time. Final score <b style="color:#ffe9a8">${S.score}</b> · turns survived ${S.turn}.</p>
+       <p>Morvessa's court endures… this time. Final score <b style="color:#8a3405">${S.score}</b> · turns survived ${S.turn}.</p>
        <button class="big" onclick="location.reload()">↻ Try Again (R)</button>`);
 }
 function playCard(i) {
@@ -109,6 +154,7 @@ function playCard(i) {
   if (c.cost > S.me.energy) { toast('NOT ENOUGH ENERGY'); return; }
   if (S.me.board.length >= 5) { toast('BOARD FULL'); return; }
   S.me.hand.splice(i, 1); S.me.energy -= c.cost; S.cursor = Math.max(0, Math.min(S.cursor, S.me.hand.length - 1));
+  courtFavourOnPlay(c);
   summon(S.me, c, S.foe, 'Morvessa'); S.score += c.cost * 2;
   log(`You summon <b>${c.name}</b> (${c.atk}/${c.hpNow})${c.ability === 'rush' ? ' — it strikes at once!' : ''}.`);
   sfx('play'); render(); checkEnd();
@@ -184,36 +230,64 @@ async function foeTurn() {
 function endTurn() { if (S.phase === 'play' && !S.busy) { sfx('turn'); foeTurn(); } }
 
 // ---------- screens & staged screenshot states ----------
+function queenArt() {
+  return `<svg viewBox="0 0 520 150" width="520" height="150" style="max-width:100%">
+   <defs><linearGradient id="qsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8f4ff"/><stop offset="1" stop-color="#2a9db8"/></linearGradient></defs>
+   <rect width="520" height="150" rx="18" fill="url(#qsky)"/>
+   <circle cx="462" cy="30" r="20" fill="#fff3b0"/><circle cx="462" cy="30" r="30" fill="#fff3b0" opacity=".35"/>
+   <path d="M0 122 Q65 106 130 122 T260 122 T390 122 T520 122 V150 H0Z" fill="#0e6e8c"/>
+   <path d="M0 136 Q65 124 130 136 T260 136 T390 136 T520 136 V150 H0Z" fill="#0b4a63"/>
+   <g stroke-linecap="round"><path d="M52 128 Q46 96 60 82 M60 104 Q44 100 38 86 M58 112 Q74 106 78 92" fill="none" stroke="#ff7fa5" stroke-width="7"/>
+   <path d="M452 130 Q446 100 460 86 M458 108 Q444 102 440 90 M460 116 Q476 110 480 96" fill="none" stroke="#ff9d5c" stroke-width="7"/>
+   <path d="M112 132 Q108 112 118 102 M408 132 Q412 112 402 102" fill="none" stroke="#57b84e" stroke-width="6"/></g>
+   <circle cx="96" cy="58" r="7" fill="none" stroke="#ffffff" opacity=".8"/><circle cx="424" cy="70" r="5" fill="none" stroke="#ffffff" opacity=".8"/><circle cx="140" cy="34" r="4" fill="none" stroke="#ffffff" opacity=".7"/>
+   <path d="M196 150 Q210 96 260 92 Q310 96 324 150Z" fill="#8f2d5c" stroke="#5c1a3a" stroke-width="3"/>
+   <path d="M232 150 Q244 112 260 108 Q276 112 288 150Z" fill="#ffd28a"/>
+   <circle cx="260" cy="62" r="34" fill="#ffd9c2" stroke="#8a5a3a" stroke-width="3"/>
+   <path d="M226 62 Q220 20 260 16 Q300 20 294 62 Q306 96 292 108 Q300 66 288 44 Q260 30 232 44 Q220 66 228 108 Q214 96 226 62Z" fill="#3a6ea8"/>
+   <path d="M232 34 L240 10 L254 28 L260 6 L266 28 L280 10 L288 34 Q260 24 232 34Z" fill="#ffd28a" stroke="#c9a227" stroke-width="3" stroke-linejoin="round"/>
+   <circle cx="260" cy="22" r="5" fill="#ff5d73"/><circle cx="240" cy="26" r="3.5" fill="#2fb7d8"/><circle cx="280" cy="26" r="3.5" fill="#57b84e"/>
+   <circle cx="248" cy="62" r="4.6" fill="#26303a"/><circle cx="272" cy="62" r="4.6" fill="#26303a"/>
+   <circle cx="249.6" cy="60.4" r="1.5" fill="#fff"/><circle cx="273.6" cy="60.4" r="1.5" fill="#fff"/>
+   <circle cx="238" cy="72" r="5" fill="#ff9ecb" opacity=".8"/><circle cx="282" cy="72" r="5" fill="#ff9ecb" opacity=".8"/>
+   <path d="M252 76 Q260 83 268 76" fill="none" stroke="#8f2d5c" stroke-width="3" stroke-linecap="round"/>
+   <text x="168" y="66" font-size="30">🌊</text><text x="326" y="66" font-size="30">🔥</text>
+   <text x="176" y="112" font-size="24">🌿</text><text x="330" y="112" font-size="26" fill="#ffe066">✦</text></svg>`;
+}
 function titleScreen() {
   S.phase = 'title'; render();
-  overlay(`<h1>⚜ GILDED REEF ⚜</h1><h2>Duel of the Sunken Court</h2>
+  overlay(`${queenArt()}<h1>⚜ GILDED REEF ⚜</h1><h2>Duel of the Sunken Court — chain suits, win Court Favour</h2>
    <p>Queen Morvessa holds the drowned throne at <b>30 life</b> — and so do you.
-   Spend growing energy to summon creatures of four suits, clash across the reef table,
-   and bring her court down before yours sinks.</p>
+   Summon creatures of four suits, and chain same-suit cards to build <b>Court Favour</b>:
+   at <b>3/3</b> your next creature gains <b>+2/+2</b> and you draw a card.</p>
    <div class="suits"><span>🌊 Tide</span><span>🔥 Ember</span><span>🌿 Thorn</span><span>✦ Star</span></div>
    <p><b>Rush</b> strikes at once · <b>Guard</b> must be attacked first · <b>Drain</b> heals you · <b>Spark</b> zaps the hero.
-   Click a glowing card to play it, click a ready creature then its target. Keys 1–5, ←→ + Enter, E, R.</p>
+   Click a glowing card to play it. Keys 1–5, ←→ + Enter, E, R.</p>
    <button class="big" id="startBtn">⚔ Begin the Duel</button>`);
   $('startBtn').onclick = () => { overlay(''); S.phase = 'play'; sfx('turn'); render(); };
 }
 function staged(kind) {
   const byName = n => mk(POOL.find(c => c.name === n));
   S.phase = 'play'; S.turn = 6; S.score = 420;
-  S.me.life = 24; S.foe.life = 21; S.me.energy = 4; S.me.maxEnergy = 6;
-  S.me.hand = ['Ashwing Phoenix', 'Brineback Guardian', 'Comet Rider', 'Moonpetal Dryad', 'Starlight Moth'].map(byName);
+  S.me.life = 24; S.foe.life = 21; S.me.energy = 6; S.me.maxEnergy = 6;
+  S.favour = { suit: 'Tide', count: 3 };
+  S.combo = '⚜ COURT FAVOUR FULL! Next creature +2/+2 & draw ⚜';
+  S.me.hand = ['Leviathan Herald', 'Brineback Guardian', 'Ashwing Phoenix', 'Comet Rider', 'Moonpetal Dryad'].map(byName);
   S.foe.hand = ['x', 'x', 'x', 'x'].map(() => byName('Pearl Squire'));
-  S.me.board = ['Coral Lancer', 'Verdant Warden', 'Nebula Sphinx'].map(byName);
-  S.foe.board = ['Magma Golem', 'Briar Wolf', 'Tidepool Oracle'].map(byName);
+  S.me.board = ['Coral Lancer', 'Verdant Warden', 'Nebula Sphinx', 'Ember Imp'].map(byName);
+  S.foe.board = ['Magma Golem', 'Briar Wolf', 'Tidepool Oracle', 'Cinder Hound'].map(byName);
   S.me.board.forEach(c => c.ready = true);
-  S.foe.board[0].hpNow = 3; S.me.board[0].hpNow = 1;
-  S.log = ['⚔ <b>Nebula Sphinx</b> clashes with <b>Magma Golem</b> (4 ↔ 5).',
+  S.me.board[0].blessed = true; S.me.board[0].atk += 2; S.me.board[0].hpNow += 2;
+  S.foe.board[0].hpNow = 3;
+  S.log = ['⚜ <b>Court Favour full!</b> Your next creature gains <b>+2/+2</b> and you draw.',
+    '⚜ Court Favour <b>2/3</b> — one more Tide card fills the meter.',
+    '⚜ Chain built: 🌊 Tide → 🌊 Tide → 🌊 Tide.',
+    '⚔ <b>Nebula Sphinx</b> clashes with <b>Magma Golem</b> (4 ↔ 5).',
     '🦑 Morvessa summons <b>Briar Wolf</b> (4/3).',
-    'You summon <b>Nebula Sphinx</b> (4/5).',
-    '✦ <b>Nebula Sphinx</b> sparks Morvessa for <b>2</b>.',
     '— <b>Turn 6</b>: energy 6. Your move.'];
   S.selected = S.me.board[2].id; // staged mid-attack: Nebula Sphinx chosen, targets lit
-  if (kind === 'win') { S.foe.life = 0; S.me.life = 17; render(); endGame(true); return; }
-  if (kind === 'loss') { S.me.life = 0; S.foe.life = 9; render(); endGame(false); return; }
+  if (kind === 'win') { S.combo = ''; S.foe.life = 0; S.me.life = 17; render(); endGame(true); return; }
+  if (kind === 'loss') { S.combo = ''; S.me.life = 0; S.foe.life = 9; render(); endGame(false); return; }
   render();
 }
 

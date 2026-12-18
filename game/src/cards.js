@@ -2,10 +2,10 @@
 // ability: rush = may attack the turn it is played; guard = enemies must attack it first;
 // drain = healing its controller for face damage dealt; spark = 2 damage to the enemy hero on play.
 export const SUITS = {
-  Tide:  { icon: '🌊', a: '#0e7fa8', b: '#063a5c', glow: '#7fd4e8' },
-  Ember: { icon: '🔥', a: '#d95d1e', b: '#5c1503', glow: '#ffb37f' },
-  Thorn: { icon: '🌿', a: '#3f9e4d', b: '#123d1c', glow: '#a8e8a0' },
-  Star:  { icon: '✦',  a: '#7a3baf', b: '#2a0a4a', glow: '#d8a8ff' },
+  Tide:  { icon: '🌊', a: '#7fe3f2', b: '#1b8fc4', glow: '#b8f4ff', body: '#2fb7d8', dark: '#0b5d80' },
+  Ember: { icon: '🔥', a: '#ffd28a', b: '#f2762e', glow: '#ffe9b0', body: '#f2762e', dark: '#8a3405' },
+  Thorn: { icon: '🌿', a: '#c8f7a8', b: '#4db85c', glow: '#eaffd0', body: '#57b84e', dark: '#1d5c28' },
+  Star:  { icon: '✦',  a: '#e3c8ff', b: '#8a4fd0', glow: '#f4e4ff', body: '#9a5fe0', dark: '#4a2480' },
 };
 const C = (name, suit, cost, atk, hp, rarity, shape, ability, txt) =>
   ({ name, suit, cost, atk, hp, rarity, shape, ability, txt });
@@ -34,34 +34,44 @@ export const POOL = [
 export const GEM = { common: '◆', rare: '◆', epic: '◆', legendary: '★' };
 export const GEMCOLOR = { common: '#9aa5a1', rare: '#2e7fd9', epic: '#a03fd9', legendary: '#e8a00c' };
 
-// Code-drawn card art: layered SVG gradients, a glowing orb, suit scenery and a creature silhouette.
-const SIL = {
-  shell:  'M50 78 Q18 74 22 46 Q26 18 52 16 Q80 18 80 48 Q80 76 50 78 M34 66 Q50 30 68 64',
-  crab:   'M28 62 Q50 38 74 62 L88 40 M14 40 L28 62 M36 74 L28 88 M64 74 L72 88 M42 52 h.1 M60 52 h.1',
-  jelly:  'M26 52 Q28 20 51 18 Q74 20 76 52 Q64 44 51 52 Q38 44 26 52 M36 54 Q32 74 38 88 M51 54 Q51 76 47 90 M66 54 Q70 74 64 88',
-  turtle: 'M18 68 Q24 34 52 32 Q82 34 86 68 Q52 80 18 68 M88 56 q12-8 14 2 q-6 8-14 4 M34 44 Q52 36 70 46',
-  serpent:'M12 84 Q34 84 36 62 Q38 42 58 44 Q80 46 78 28 Q77 14 90 12 M90 12 l-8 2 M90 12 l-3 8 M20 70 q6-6 12 0',
-  imp:    'M38 34 L28 14 L46 26 Q52 20 58 26 L76 14 L66 34 Q74 58 52 66 Q30 58 38 34 M42 46 h.1 M62 46 h.1 M44 58 Q52 64 60 58',
-  hound:  'M14 66 Q30 44 54 44 L74 30 L84 40 L72 52 Q84 62 78 78 L66 66 L40 68 L34 84 L24 68 Z M76 38 h.1',
-  golem:  'M34 88 L36 52 L24 38 L40 28 L44 14 L62 14 L66 28 L82 38 L70 52 L72 88 L58 88 L53 64 L48 88 Z M46 22 h.1 M60 22 h.1',
-  phoenix:'M52 84 Q40 58 52 38 Q64 58 52 84 M52 44 Q24 30 12 8 Q40 12 50 34 M52 44 Q80 30 92 8 Q64 12 54 34 M52 30 q-4-12 4-18 q8 8 2 18',
-  sprite: 'M52 40 Q30 14 12 22 Q24 46 48 48 M52 40 Q74 14 92 22 Q80 46 56 48 M52 36 a9 9 0 1 0 .1 0 M52 48 L46 86 L58 86 Z',
-  tree:   'M52 90 L48 58 M52 58 Q30 50 24 28 Q44 30 50 46 M52 52 Q74 44 80 22 Q60 24 54 40 M52 46 Q52 24 40 12 M52 46 Q58 22 68 14 M40 90 Q52 82 64 90',
-  moth:   'M50 34 Q22 10 10 26 Q18 52 48 50 M54 34 Q82 10 94 26 Q86 52 56 50 M52 30 L48 84 L56 84 Z M48 28 Q40 14 30 12 M56 28 Q64 14 74 12',
-  rider:  'M16 78 Q44 70 66 44 L84 18 M66 44 L88 52 L70 62 M30 84 Q52 76 74 84 M84 18 l6-8 M70 34 h.1',
-  sphinx: 'M24 84 L30 52 Q28 30 46 24 L44 12 L62 12 L60 24 Q78 30 74 54 L82 84 L62 84 L58 64 L44 64 L40 84 Z M47 34 h.1 M59 34 h.1',
+// Code-drawn card art: bright suit-coloured scenes and faced creatures (eyes, cheeks,
+// mouths, ears/wings/horns per shape) so every card reads at thumbnail size.
+const EXTRAS = {
+  shell:  (s,d)=>`<path d="M28 62 Q26 30 52 26 Q80 30 78 62 Q64 50 52 62 Q40 50 28 62Z" fill="#fff3d6" stroke="${d}" stroke-width="3"/><path d="M52 30 Q44 44 52 58 M38 36 Q36 48 42 58 M66 36 Q68 48 62 58" fill="none" stroke="${s}" stroke-width="3" stroke-linecap="round"/>`,
+  crab:   (s,d)=>`<circle cx="18" cy="42" r="13" fill="${s}" stroke="${d}" stroke-width="3"/><circle cx="86" cy="42" r="13" fill="${s}" stroke="${d}" stroke-width="3"/><path d="M14 38 Q18 32 23 38 M81 38 Q86 32 90 38" fill="none" stroke="${d}" stroke-width="3" stroke-linecap="round"/><path d="M30 78 l-10 8 M74 78 l10 8" stroke="${d}" stroke-width="4" stroke-linecap="round"/>`,
+  jelly:  (s,d)=>`<path d="M34 74 Q30 86 36 94 M52 76 Q52 88 48 95 M70 74 Q74 86 68 94" fill="none" stroke="${s}" stroke-width="5" stroke-linecap="round"/>`,
+  turtle: (s,d)=>`<path d="M24 66 Q28 38 52 36 Q78 38 82 66 Q52 76 24 66Z" fill="#7ed491" stroke="${d}" stroke-width="3"/><path d="M38 48 h28 M52 40 v24 M34 58 h36" stroke="${d}" stroke-width="2.5" opacity=".55"/>`,
+  serpent:(s,d)=>`<path d="M16 88 Q36 88 38 70 Q40 54 58 56" fill="none" stroke="${s}" stroke-width="11" stroke-linecap="round"/><path d="M70 30 l14-8-2 14z" fill="${s}" stroke="${d}" stroke-width="2.5"/><path d="M34 66 l-8-10 M44 58 l-4-12" stroke="${d}" stroke-width="3.5" stroke-linecap="round"/>`,
+  imp:    (s,d)=>`<path d="M36 34 L24 12 L48 26Z" fill="#ffd28a" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M68 34 L80 12 L56 26Z" fill="#ffd28a" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M78 72 Q92 66 88 54" fill="none" stroke="${d}" stroke-width="3.5" stroke-linecap="round"/><path d="M88 54 l6-6-1 9z" fill="${s}"/>`,
+  hound:  (s,d)=>`<path d="M32 34 Q22 18 30 10 Q42 16 42 32Z" fill="${d}"/><path d="M72 34 Q82 18 74 10 Q62 16 62 32Z" fill="${d}"/><ellipse cx="52" cy="66" rx="11" ry="8" fill="#fff3d6"/><circle cx="52" cy="62" r="3.4" fill="#26303a"/>`,
+  golem:  (s,d)=>`<path d="M30 44 L16 30 L34 24Z" fill="${s}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M74 44 L88 30 L70 24Z" fill="${s}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M40 24 l6-12 6 10 6-12 6 14" fill="none" stroke="#ffd28a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+  phoenix:(s,d)=>`<path d="M34 52 Q8 44 6 18 Q28 22 38 40Z" fill="#ffb37f" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M70 52 Q96 44 98 18 Q76 22 66 40Z" fill="#ffb37f" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M44 26 Q46 12 56 8 Q54 20 60 26" fill="none" stroke="#ffd28a" stroke-width="4.5" stroke-linecap="round"/><path d="M46 62 L58 62 L52 70Z" fill="#ffd28a" stroke="${d}" stroke-width="2"/>`,
+  sprite: (s,d)=>`<path d="M36 46 Q10 40 8 16 Q30 18 40 36Z" fill="#dff7ff" opacity=".9" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/><path d="M68 46 Q94 40 96 16 Q74 18 64 36Z" fill="#dff7ff" opacity=".9" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/><path d="M40 28 Q52 16 64 28 Q52 22 40 28Z" fill="#ff9ecb" stroke="${d}" stroke-width="2.5"/>`,
+  tree:   (s,d)=>`<circle cx="30" cy="30" r="17" fill="#7ed491" stroke="${d}" stroke-width="3"/><circle cx="74" cy="30" r="17" fill="#7ed491" stroke="${d}" stroke-width="3"/><circle cx="52" cy="18" r="18" fill="#9be89b" stroke="${d}" stroke-width="3"/><circle cx="38" cy="24" r="3" fill="#ff8fb0"/><circle cx="66" cy="20" r="3" fill="#ff8fb0"/><circle cx="54" cy="32" r="3" fill="#ffd28a"/>`,
+  moth:   (s,d)=>`<path d="M38 48 Q8 52 8 24 Q30 16 42 34Z" fill="#e3c8ff" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M66 48 Q96 52 96 24 Q74 16 62 34Z" fill="#e3c8ff" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M44 30 Q36 14 26 12 M60 30 Q68 14 78 12" fill="none" stroke="${d}" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="12" r="3.5" fill="#ffd28a"/><circle cx="78" cy="12" r="3.5" fill="#ffd28a"/>`,
+  rider:  (s,d)=>`<path d="M30 78 Q52 66 78 80" fill="none" stroke="#ffd28a" stroke-width="5" stroke-linecap="round"/><path d="M72 34 L92 14" stroke="${d}" stroke-width="4" stroke-linecap="round"/><path d="M92 14 l-12 1 7 9z" fill="#ffd28a" stroke="${d}" stroke-width="2"/><path d="M38 30 Q52 14 68 28 L62 38 Q52 30 42 38Z" fill="#ffd28a" stroke="${d}" stroke-width="2.5"/>`,
+  sphinx: (s,d)=>`<path d="M30 40 Q16 26 22 10 L40 24Z" fill="${s}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M74 40 Q88 26 82 10 L64 24Z" fill="${s}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M38 26 h28 l-4 12 h-20z" fill="#ffd28a" stroke="${d}" stroke-width="2.5"/>`,
 };
 export function artSVG(card, uid) {
   const s = SUITS[card.suit];
-  const stars = Array.from({ length: 9 }, (_, i) =>
-    `<circle cx="${8 + (i * 37) % 88}" cy="${8 + (i * 23) % 40}" r="${1 + i % 2}" fill="#ffffff" opacity="${.35 + (i % 3) * .2}"/>`).join('');
-  return `<svg viewBox="0 0 104 96" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+  const sparkles = Array.from({ length: 7 }, (_, i) =>
+    `<path d="M${10 + (i * 29) % 86} ${8 + (i * 17) % 34} l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffffff" opacity=".75"/>`).join('');
+  const face = `<ellipse cx="52" cy="70" rx="17" ry="13" fill="#fff6df" opacity=".92"/>
+   <circle cx="42" cy="50" r="6.5" fill="#ffffff"/><circle cx="62" cy="50" r="6.5" fill="#ffffff"/>
+   <circle cx="43" cy="51" r="3.4" fill="#26303a"/><circle cx="63" cy="51" r="3.4" fill="#26303a"/>
+   <circle cx="44.4" cy="49.4" r="1.2" fill="#ffffff"/><circle cx="64.4" cy="49.4" r="1.2" fill="#ffffff"/>
+   <circle cx="33" cy="60" r="4.4" fill="#ff9ecb" opacity=".75"/><circle cx="71" cy="60" r="4.4" fill="#ff9ecb" opacity=".75"/>
+   <path d="M46 61 Q52 67 58 61" fill="none" stroke="#26303a" stroke-width="2.8" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 104 96" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
    <defs><linearGradient id="g${uid}" x1="0" y1="0" x2="0" y2="1">
-     <stop offset="0" stop-color="${s.a}"/><stop offset="1" stop-color="${s.b}"/></linearGradient>
-    <radialGradient id="o${uid}"><stop offset="0" stop-color="#fff8dc"/><stop offset=".55" stop-color="${s.glow}"/><stop offset="1" stop-color="${s.glow}" stop-opacity="0"/></radialGradient></defs>
-   <rect width="104" height="96" fill="url(#g${uid})"/>${stars}
-   <circle cx="52" cy="46" r="34" fill="url(#o${uid})" opacity=".85"/>
-   <path d="M0 84 Q26 74 52 84 T104 84 V96 H0 Z" fill="#00000055"/>
-   <path d="${SIL[card.shape]}" fill="#0a1622cc" stroke="${s.glow}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-   <text x="92" y="20" font-size="15" text-anchor="middle">${s.icon}</text></svg>`;
+     <stop offset="0" stop-color="${s.a}"/><stop offset="1" stop-color="${s.b}"/></linearGradient></defs>
+   <rect width="104" height="96" fill="url(#g${uid})"/>
+   <circle cx="86" cy="16" r="10" fill="#fff3b0"/><circle cx="86" cy="16" r="15" fill="#fff3b0" opacity=".35"/>
+   ${sparkles}
+   <path d="M0 80 Q26 68 52 80 T104 80 V96 H0 Z" fill="${s.dark}" opacity=".38"/>
+   <path d="M0 88 Q26 78 52 88 T104 88 V96 H0 Z" fill="${s.dark}" opacity=".45"/>
+   ${(EXTRAS[card.shape] || (() => ''))(s.body, s.dark)}
+   <ellipse cx="52" cy="56" rx="25" ry="27" fill="${s.body}" stroke="${s.dark}" stroke-width="3.5"/>
+   ${face}
+   <text x="13" y="21" font-size="16" text-anchor="middle">${s.icon}</text></svg>`;
 }
